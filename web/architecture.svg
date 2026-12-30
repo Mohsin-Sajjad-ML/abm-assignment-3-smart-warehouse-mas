@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="420" viewBox="0 0 1000 420" role="img" aria-labelledby="title desc">
+  <title id="title">Smart Warehouse Multi-Agent System architecture</title>
+  <desc id="desc">Manager, three autonomous robots and a monitor exchange messages through a shared blackboard. A local Python API service calls Groq for optional reasoning and stores lessons and logs.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#627987"/></marker>
+    <marker id="tealArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8z" fill="#44d7bd"/></marker>
+    <style>
+      .bg{fill:#0e171f;stroke:#263541;stroke-width:1.5}.agent{fill:#14242a;stroke:#318779;stroke-width:1.5}.manager{fill:#152236;stroke:#557bb1;stroke-width:1.5}.monitor{fill:#2a2419;stroke:#a67d3e;stroke-width:1.5}.storage{fill:#211d2b;stroke:#80649e;stroke-width:1.5}.api{fill:#15232b;stroke:#456b79;stroke-width:1.5}.title{font:600 16px 'Arial',sans-serif;fill:#e2ebef}.sub{font:11px 'Arial',sans-serif;fill:#a1b0ba}.label{font:10px 'Arial',sans-serif;fill:#a2b3bd}.edge{fill:none;stroke:#627987;stroke-width:1.6;marker-end:url(#arrow)}.teal{fill:none;stroke:#44d7bd;stroke-width:1.8;marker-end:url(#tealArrow);stroke-dasharray:6 4}.accent{font:10px 'Arial',sans-serif;fill:#63ddc5}
+    </style>
+  </defs>
+  <rect x="1" y="1" width="998" height="418" rx="14" fill="#0b1118"/>
+  <text x="35" y="36" class="accent">AGENT ORGANIZATION · COMMUNICATION · SHARED STATE</text>
+  <rect x="65" y="65" width="220" height="86" rx="9" class="manager"/>
+  <text x="85" y="96" class="title">Manager Agent</text><text x="85" y="118" class="sub">Call for bids · assign order · replan</text><text x="85" y="137" class="label">REQUEST / RESPONSE · DIRECT MESSAGE</text>
+  <rect x="390" y="65" width="220" height="86" rx="9" class="monitor"/>
+  <text x="410" y="96" class="title">Monitor Agent</text><text x="410" y="118" class="sub">Detect events · broadcast alerts</text><text x="410" y="137" class="label">Evaluate outcomes · trigger reflection</text>
+  <rect x="715" y="65" width="220" height="86" rx="9" class="storage"/>
+  <text x="735" y="96" class="title">Shared Blackboard</text><text x="735" y="118" class="sub">Hazards · orders · recent messages</text><text x="735" y="137" class="label">Episodic lessons stored on disk</text>
+
+  <rect x="50" y="220" width="170" height="88" rx="9" class="agent"/>
+  <text x="70" y="251" class="title">Robot R1</text><text x="70" y="273" class="sub">Private map · battery</text><text x="70" y="291" class="label">Observe · bid · move · report</text>
+  <rect x="255" y="220" width="170" height="88" rx="9" class="agent"/>
+  <text x="275" y="251" class="title">Robot R2</text><text x="275" y="273" class="sub">Private map · battery</text><text x="275" y="291" class="label">Observe · bid · move · report</text>
+  <rect x="460" y="220" width="170" height="88" rx="9" class="agent"/>
+  <text x="480" y="251" class="title">Robot R3</text><text x="480" y="273" class="sub">Private map · battery</text><text x="480" y="291" class="label">Observe · bid · move · report</text>
+  <rect x="710" y="220" width="235" height="88" rx="9" class="api"/>
+  <text x="730" y="251" class="title">Local Python Service</text><text x="730" y="273" class="sub">Stdlib HTTP · Groq API</text><text x="730" y="291" class="label">Prompts · live benchmarks · reports</text>
+
+  <path d="M170 151V190H135V220" class="edge"/>
+  <path d="M175 190H340V220" class="edge"/>
+  <path d="M180 190H545V220" class="edge"/>
+  <text x="198" y="183" class="label">CALL FOR BIDS / ASSIGNMENTS</text>
+  <path d="M440 151V188H340V220" class="edge"/>
+  <path d="M470 188H545V220" class="edge"/>
+  <text x="470" y="179" class="label">ALERTS</text>
+  <path d="M220 263H255M425 263H460" class="teal"/>
+  <text x="215" y="327" class="label">BROADCAST · DIRECT MESSAGE · BID RESPONSES</text>
+  <path d="M610 110H715" class="teal"/>
+  <path d="M630 263H710" class="edge"/>
+  <text x="634" y="250" class="label">REASONING</text>
+  <path d="M825 151V220" class="edge"/>
+  <text x="835" y="190" class="label">MEMORY</text>
+  <rect x="65" y="355" width="870" height="38" rx="6" fill="#111a22" stroke="#283742"/>
+  <text x="86" y="379" class="sub">Simulation loop: OBSERVE → COMMUNICATE → DECIDE → ACT → REFLECT</text>
+  <text x="690" y="379" class="accent">Stop: complete · tick limit · no progress</text>
+</svg>

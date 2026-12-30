@@ -1,0 +1,6 @@
+.env
+execution_logs.jsonl
+lessons.json
+technical_report.html
+__pycache__/
+*.py[cod]

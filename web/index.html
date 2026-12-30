@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1118">
+  <title>Warehouse MAS | Agent Operations</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#" aria-label="Warehouse MAS home">
+        <span class="brand-mark">W<span>·</span></span>
+        <span><b>WAREHOUSE</b><small>MULTI-AGENT SYSTEM</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="navigation" aria-label="Main navigation">
+        <button class="nav-item active" data-view="operations"><span>◫</span> Operations</button>
+        <button class="nav-item" data-view="reasoning"><span>✳</span> Reasoning Lab</button>
+        <button class="nav-item" data-view="benchmark"><span>▥</span> Benchmark</button>
+        <button class="nav-item" data-view="architecture"><span>⌘</span> Architecture</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="connection"><i id="connectionDot"></i><span id="connectionText">Checking Groq connection</span></div>
+        <p>Local-first · Python stdlib</p>
+        <p class="tiny">No credentials are sent to the browser after saving.</p>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div class="breadcrumbs">SMART WAREHOUSE <span>/</span> <b id="pageName">OPERATIONS</b></div>
+        <div class="topbar-right">
+          <span class="live-pill"><i></i> SIMULATION READY</span>
+          <button id="settingsButton" class="icon-button" title="Groq API settings" aria-label="Groq API settings">⚙</button>
+        </div>
+      </header>
+
+      <section id="view-operations" class="view active">
+        <div class="page-heading">
+          <div><p class="eyebrow">AGENT FLEET · LIVE CONTROL</p><h1>Warehouse operations</h1><p class="subheading">Coordinate autonomous robots. Adapt to the unexpected.</p></div>
+          <div class="heading-actions"><button class="button button-muted" id="resetDemo">↺ Reset</button><select id="demoSession" aria-label="Episodic memory at session start" title="Fresh: the Manager starts with no lessons and learns from a failure. Continue: it loads lessons.json and avoids the earlier mistake."><option value="fresh">Fresh session (no lessons)</option><option value="continue">Continue (use stored lessons)</option></select><button class="button button-primary" id="runDemo">▶ Run guided demo</button></div>
+        </div>
+        <div class="stat-strip">
+          <div class="stat"><span>ACTIVE ROBOTS</span><strong>03</strong><small>R1 · R2 · R3</small></div>
+          <div class="stat"><span>OPEN ORDERS</span><strong id="openOrders">04</strong><small id="orderCaption">Ready for assignment</small></div>
+          <div class="stat"><span>COMPLETED</span><strong id="completedOrders">00</strong><small>this simulation</small></div>
+          <div class="stat"><span>SIM TICK</span><strong id="tickCount">00</strong><small>observe · decide · act</small></div>
+          <div class="stat"><span>BLACKBOARD</span><strong class="status-text">SYNCED</strong><small>shared team memory</small></div>
+        </div>
+
+        <section class="panel dispatch-panel" id="dispatchPanel">
+          <div class="panel-heading"><div><p class="eyebrow">NATURAL-LANGUAGE TASKS · MANAGER AGENT</p><h2>Send a task to the Manager</h2></div><span id="dispatchStatus" class="count-tag">IDLE</span></div>
+          <div class="dispatch-form">
+            <label class="dispatch-task">Describe the warehouse task in plain language<textarea id="dispatchTask" rows="3" maxlength="600" placeholder="e.g. Urgent: take two packages to the packing station. The aisle at (5, 3) is blocked."></textarea></label>
+            <div class="dispatch-side">
+              <label>Reasoning technique<select id="dispatchMethod"><option value="auto">Auto (Manager chooses)</option><option value="zero-shot">Zero-shot</option><option value="input-output">Input-Output</option><option value="cot">Chain of Thought</option><option value="few-shot">Few-Shot CoT</option><option value="self-consistency">Self-Consistency</option><option value="tree-of-thought">Tree of Thought</option><option value="react">ReAct</option><option value="react-reflection">ReAct + Reflection</option></select></label>
+              <label>Groq model ID<input id="dispatchModel" type="text" autocomplete="off" placeholder="Enter a Groq model ID"></label><button id="sendTask" class="button button-primary" disabled>Send to Manager <span>→</span></button>
+              <p class="form-hint">The Manager analyses the task, inspects R1, R2 and R3, and picks the robot itself; you cannot choose one.</p>
+            </div>
+          </div>
+          <div id="dispatchExamples" class="example-chips"></div>
+          <div id="dispatchProgress" class="form-hint dispatch-progress" role="status"></div>
+          <details class="fleet-setup"><summary>Fleet setup · simulation controls</summary><div id="fleetSetup" class="fleet-setup-body"></div></details>
+        </section>
+        <div class="ops-grid">
+          <section class="panel floor-panel">
+            <div class="panel-heading"><div><p class="eyebrow">FLOOR MAP · 12 × 8</p><h2>Live warehouse</h2></div><div class="legend"><span><i class="legend-robot"></i>Robot</span><span><i class="legend-order"></i>Order</span><span><i class="legend-blocked"></i>Blocked</span></div></div>
+            <div id="warehouse" class="warehouse" role="img" aria-label="Animated warehouse floor map"></div>
+            <div class="floor-footer"><span><i class="pulse-dot"></i><span id="floorStatus">Awaiting scenario</span></span><span>Sensor radius <b>2 cells</b></span></div>
+          </section>
+          <section class="panel fleet-panel">
+            <div class="panel-heading"><div><p class="eyebrow">FLEET STATUS</p><h2>Robot agents</h2></div><span class="count-tag">3 AGENTS</span></div>
+            <div id="robotCards" class="robot-list"></div>
+            <div class="fleet-note"><span class="note-icon">↗</span><span>Each robot maintains a private local map and broadcasts newly detected hazards.</span></div>
+          </section>
+        </div>
+
+        <section class="panel transparency-panel hidden" id="transparencyPanel" aria-live="polite"></section>
+
+        <div class="ops-grid lower-grid">
+          <section class="panel messages-panel">
+            <div class="panel-heading"><div><p class="eyebrow">AGENT COMMUNICATION</p><h2>Message feed</h2></div><span class="live-label"><i></i> LIVE</span></div>
+            <div id="messageFeed" class="message-feed" aria-live="polite"><div class="empty-state">Start the guided demo to watch agents coordinate.</div></div>
+          </section>
+          <section class="panel reasoning-panel">
+            <div class="panel-heading"><div><p class="eyebrow">DECISION TRACE</p><h2>Reasoning &amp; memory</h2></div><span id="decisionMethod" class="method-tag">AUTO</span></div>
+            <div class="reasoning-controls">
+              <label>Reasoning<select id="reasoningSelect"><option value="auto">Auto</option><option value="zero-shot">Zero-shot</option><option value="input-output">Input-Output</option><option value="cot">Chain of Thought</option><option value="few-shot">Few-Shot CoT</option><option value="self-consistency">Self-Consistency</option><option value="tree-of-thought">Tree of Thought</option><option value="react">ReAct</option><option value="react-reflection">ReAct + Reflection</option></select></label>
+              <button id="askModel" class="button button-outline" disabled>Ask Groq</button>
+            </div>
+            <div id="decisionWhy" class="decision-why">Auto selects a reasoning strategy from the decision context. Run the demo or ask Groq to create a live model-backed decision trace.</div>
+            <div class="memory-columns">
+              <div><div class="memory-heading">SHORT-TERM <span>SESSION</span></div><div id="shortMemory" class="memory-list"><span class="muted">Recent observations appear here.</span></div></div>
+              <div><div class="memory-heading">EPISODIC <span>DISK</span></div><div id="episodeMemory" class="memory-list"><span class="muted">Reflections saved as lessons appear here.</span></div></div>
+            </div>
+            <div id="modelResult" class="model-result hidden"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-reasoning" class="view">
+        <div class="page-heading"><div><p class="eyebrow">PROMPTING METHODS · GROQ INFERENCE</p><h1>Reasoning lab</h1><p class="subheading">Run a real model decision against a warehouse case. Inspect output, API usage and timing.</p></div></div>
+        <div class="lab-grid">
+          <section class="panel lab-form">
+            <div class="panel-heading"><div><p class="eyebrow">LIVE INFERENCE</p><h2>Decision setup</h2></div><span class="api-tag">GROQ API</span></div>
+            <label>Groq model ID<input id="labModel" type="text" autocomplete="off" placeholder="Enter a Groq model ID"></label>
+            <p class="form-hint">Enter a model ID enabled for your Groq account. Default: <code>openai/gpt-oss-20b</code>.</p>
+            <label>Reasoning method<select id="labMethod"><option value="zero-shot">Zero-shot</option><option value="input-output">Input-Output</option><option value="cot">Chain of Thought</option><option value="few-shot">Few-Shot CoT</option><option value="self-consistency">Self-Consistency (5 samples)</option><option value="tree-of-thought">Tree of Thought</option><option value="react">ReAct (max 8 steps)</option><option value="react-reflection">ReAct + Reflection</option></select></label>
+            <label>Test case<select id="labCase"></select></label>
+            <button id="runReasoning" class="button button-primary full-button" disabled>Run real model decision <span>→</span></button>
+            <p class="form-hint">The model receives case observations only. Ground-truth scores are computed after inference and are never added to its prompt.</p>
+          </section>
+          <section class="panel output-panel">
+            <div class="panel-heading"><div><p class="eyebrow">MODEL OUTPUT</p><h2>Decision trace</h2></div><span id="labRunStatus" class="count-tag">READY</span></div>
+            <div id="labOutput" class="lab-output"><div class="empty-state">Choose a model and case, then run inference. No sample or placeholder answer is displayed.</div></div>
+          </section>
+        </div>
+        <section class="panel concept-panel"><div class="panel-heading"><div><p class="eyebrow">REASONING TOOLKIT</p><h2>Methods in this workspace</h2></div></div>
+          <div class="method-cards">
+            <article><b>01 / Input-Output</b><p>Constrain the response to a concise JSON answer.</p></article><article><b>02 / Chain of Thought</b><p>Request a short, numbered decision summary.</p></article><article><b>03 / Few-Shot CoT</b><p>Include one worked, feasibility-first example.</p></article><article><b>04 / Self-Consistency</b><p>Sample independently five times; choose the majority vote.</p></article><article><b>05 / Tree of Thought</b><p>Generate branches, expand the best two, then select.</p></article><article><b>06 / ReAct</b><p>Iterate Reason, Act, Observe; stop at a final choice or eight steps.</p></article><article><b>07 / Reflection</b><p>Condition on environment feedback and persist returned lessons.</p></article><article><b>08 / Zero-Shot</b><p>Baseline instruction without examples or requested intermediate trace.</p></article>
+          </div>
+        </section>
+      </section>
+
+      <section id="view-benchmark" class="view">
+        <div class="page-heading"><div><p class="eyebrow">EMPIRICAL EVALUATION · LIVE API DATA</p><h1>Method comparison</h1><p class="subheading">Six held-out warehouse cases · repeatable · no fabricated results.</p></div><button id="downloadReport" class="button button-muted" disabled>↗ Print / save report</button></div>
+        <div class="panel benchmark-intro"><div><b>What gets measured</b><p>Correctness against a deterministic feasibility solver, per-case sample consistency, wall time, reasoning steps, live API calls and tokens returned by Groq.</p></div><div class="benchmark-config"><label>Groq model ID<input id="benchmarkModel" type="text" autocomplete="off" placeholder="Enter a Groq model ID"></label><label>Repeats<select id="repeatCount"><option value="1">1 ×</option><option value="2" selected>2 ×</option><option value="3">3 ×</option></select></label><button id="runBenchmark" class="button button-primary" disabled>Run comparison <span>→</span></button><button id="stopBenchmark" class="button button-muted" disabled>Stop</button><button id="clearBenchmark" class="button button-muted" title="Delete the saved measurements so the next run starts from zero">Discard saved</button></div><p id="benchmarkProgress" class="form-hint" role="status"></p></div>
+        <div class="benchmark-warning"><span>ⓘ</span><span>A full run uses 6 cases × 8 methods × repeats. Self-Consistency uses 5 calls per result; Tree of Thought expands two branches. API rate limits may interrupt a run. Completed measurements are preserved, and failures are shown explicitly.</span></div>
+        <section class="panel chart-panel"><div class="panel-heading"><div><p class="eyebrow">RESULTS FROM THIS RUN ONLY</p><h2>Correctness by method</h2></div><span id="benchmarkStatus" class="count-tag">NO RUN YET</span></div><div id="chartArea" class="chart-area"><div class="empty-state">Run the live comparison to populate charts from actual model responses.</div></div></section>
+        <section class="panel table-panel"><div class="panel-heading"><div><p class="eyebrow">AGGREGATED METRICS</p><h2>Comparison table</h2></div></div><div class="table-wrap"><table><thead><tr><th>Method</th><th>Correct</th><th>Consistency</th><th>Mean time</th><th>Mean steps</th><th>Mean calls</th><th>Mean tokens</th><th>Samples</th></tr></thead><tbody id="resultsTable"><tr><td class="muted" colspan="8">No benchmark data yet.</td></tr></tbody></table></div></section>
+        <details class="panel case-results"><summary>View case-by-case live measurements</summary><div class="table-wrap"><table><thead><tr><th>Case</th><th>Method</th><th>Why this method</th><th>Repeat</th><th>Choice</th><th>Expected</th><th>Correct</th><th>Time</th><th>Steps</th><th>Calls</th><th>Tokens</th></tr></thead><tbody id="caseResultsTable"><tr><td class="muted" colspan="11">Run a comparison to see measured case rows.</td></tr></tbody></table></div></details>
+        <section class="panel case-panel"><div class="panel-heading"><div><p class="eyebrow">TEST FIXTURES</p><h2>Six common cases</h2></div><span class="count-tag">SOLVER HELD OUT</span></div><div id="caseList" class="case-list"></div></section>
+      </section>
+
+      <section id="view-architecture" class="view">
+        <div class="page-heading"><div><p class="eyebrow">SYSTEM DESIGN · CLO2</p><h1>Agent architecture</h1><p class="subheading">Autonomous roles coordinate through messages and shared blackboard state.</p></div></div>
+        <section class="panel architecture-panel"><img src="architecture.svg" alt="Architecture diagram showing manager, three robots and monitor agents using a shared blackboard and local Groq API service"><div class="architecture-key"><span><i class="manager-dot"></i>Manager</span><span><i class="robot-dot"></i>Robot agents</span><span><i class="monitor-dot"></i>Monitor</span><span><i class="blackboard-dot"></i>Shared blackboard</span></div></section>
+        <div class="architecture-grid"><article class="panel"><p class="eyebrow">AGENT LOOP</p><h2>Observe → communicate → decide → act → reflect</h2><p>Robots update private maps from radius-limited sensors. The manager issues call-for-bids messages and assigns orders using battery-aware bids. The monitor broadcasts hazards, flags failures and persists feedback.</p></article><article class="panel"><p class="eyebrow">COMMUNICATION</p><h2>Four interaction patterns</h2><p>Broadcast alerts, request-response bids, manager-to-robot direct assignment, and shared blackboard memory are timestamped in the live feed. Each message has a sender, recipient and type.</p></article><article class="panel"><p class="eyebrow">ADAPTATION &amp; STOPPING</p><h2>Feedback changes policy</h2><p>Newly seen blocked aisles trigger replanning. Battery failures change assignment strategy and create an episodic lesson. The simulation stops when orders complete, the tick limit is reached, or no progress is possible.</p></article><article class="panel"><p class="eyebrow">EVALUATION</p><h2>Scoring without leakage</h2><p>The deterministic solver stays server-side. The model sees only the case data. Once a response is received, the server validates the selected robot and scores it against the solver.</p></article></div>
+      </section>
+
+      <footer class="footer"><span>WAREHOUSE MAS <b>·</b> CLO2 AGENT-BASED MODELING</span><span>Local execution · Groq inference only when requested</span></footer>
+    </main>
+  </div>
+
+  <dialog id="settingsDialog" class="settings-dialog">
+    <form method="dialog" class="dialog-close"><button class="icon-button" aria-label="Close settings">×</button></form>
+    <p class="eyebrow">SECURE LOCAL CONFIGURATION</p><h2>Connect Groq</h2><p class="subheading">Paste the key in <code>.env</code> beside <code>run.py</code>, or enter it below. Model IDs are entered directly in the Reasoning Lab and Benchmark; the app does not fetch the model list.</p>
+    <form id="keyForm"><label for="apiKey">Groq API key</label><input id="apiKey" type="password" autocomplete="off" placeholder="Paste your Groq API key" required><button class="button button-primary full-button" type="submit">Save key securely</button><p id="keyStatus" class="form-hint"></p></form>
+    <p class="tiny">The configured default is <code>openai/gpt-oss-20b</code>. Only use model IDs enabled for your Groq account. After editing <code>.env</code>, refresh this page. No Python packages are needed.</p>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+  <script src="dispatch.js"></script>
+</body>
+</html>
